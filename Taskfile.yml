@@ -1,0 +1,64 @@
+version: '3'
+
+tasks:
+  default:
+    desc: 'List available tasks'
+    cmds:
+      - task --list
+
+  install:
+    desc: 'Install web and Flutter dependencies (ADR-L0-DX-07)'
+    cmds:
+      - cd web && (npm ci || npm install)
+      - cd flutter && flutter pub get
+
+  fmt:
+    desc: 'Format TypeScript and Dart sources'
+    cmds:
+      - cd web && (npx prettier --write src || echo "prettier skipped")
+      - cd flutter && dart format lib test
+
+  lint:
+    desc: 'Typecheck TypeScript and analyze Dart/Flutter'
+    cmds:
+      - cd web && npx tsc --noEmit
+      - cd flutter && flutter analyze
+
+  test:fast:
+    desc: 'Run fast unit tests for web and Flutter'
+    cmds:
+      - cd web && npx vitest run
+      - cd flutter && flutter test
+
+  test:
+    desc: 'Run full test suite for web and Flutter'
+    cmds:
+      - task: test:fast
+
+  audit:
+    desc: 'Verify zero Unicode em/en-dashes, zero Gemini SDK, zero Google Maps SDK'
+    cmds:
+      - >-
+        python3 -c "import pathlib,sys;
+        exts={'.md','.py','.ts','.tsx','.dart','.yaml','.yml','.toml','.json','.css'};
+        bad=[];
+        for p in pathlib.Path('.').rglob('*'):
+          if any(x in p.parts for x in ('node_modules','.dart_tool','.git','dist','build')):
+            continue
+          if p.is_file() and p.suffix in exts:
+            txt=p.read_text(encoding='utf-8',errors='ignore');
+            if chr(0x2014) in txt or chr(0x2013) in txt or '@google/genai' in txt or '@react-google-maps' in txt or 'google_maps_flutter' in txt:
+              bad.append(str(p));
+        print('\n'.join(bad)); sys.exit(1 if bad else 0)"
+
+  clean:
+    desc: 'Remove build artifacts'
+    cmds:
+      - rm -rf web/dist web/coverage flutter/build flutter/.dart_tool
+
+  ci:
+    desc: 'Run unified SDK CI pipeline'
+    cmds:
+      - task: audit
+      - task: lint
+      - task: test

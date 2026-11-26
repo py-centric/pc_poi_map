@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "haversine": [
+    {
+      "name": "sandton_to_rosebank",
+      "lat1": -26.1076,
+      "lng1": 28.0567,
+      "lat2": -26.1467,
+      "lng2": 28.0416,
+      "expectedMeters": 4601.0,
+      "toleranceMeters": 25.0
+    },
+    {
+      "name": "identical_point",
+      "lat1": -33.9249,
+      "lng1": 18.4241,
+      "lat2": -33.9249,
+      "lng2": 18.4241,
+      "expectedMeters": 0.0,
+      "toleranceMeters": 0.001
+    }
+  ],
+  "openingHoursSast": [
+    {
+      "name": "regular_daytime_open",
+      "windows": [
+        {
+          "day": 1,
+          "open": "08:00",
+          "close": "17:00"
+        }
+      ],
+      "utcIso": "2026-11-23T08:30:00Z",
+      "expectedOpen": true
+    },
+    {
+      "name": "regular_daytime_closed_at_close_boundary",
+      "windows": [
+        {
+          "day": 1,
+          "open": "08:00",
+          "close": "17:00"
+        }
+      ],
+      "utcIso": "2026-11-23T15:00:00Z",
+      "expectedOpen": false
+    },
+    {
+      "name": "midnight_wrap_late_evening_same_day",
+      "windows": [
+        {
+          "day": 5,
+          "open": "22:00",
+          "close": "02:00"
+        }
+      ],
+      "utcIso": "2026-11-27T21:30:00Z",
+      "expectedOpen": true
+    },
+    {
+      "name": "midnight_wrap_after_midnight_next_day",
+      "windows": [
+        {
+          "day": 5,
+          "open": "22:00",
+          "close": "02:00"
+        }
+      ],
+      "utcIso": "2026-11-27T23:15:00Z",
+      "expectedOpen": true
+    },
+    {
+      "name": "midnight_wrap_closed_after_0200_sast",
+      "windows": [
+        {
+          "day": 5,
+          "open": "22:00",
+          "close": "02:00"
+        }
+      ],
+      "utcIso": "2026-11-28T00:15:00Z",
+      "expectedOpen": false
+    },
+    {
+      "name": "twenty_four_hour_window",
+      "windows": [
+        {
+          "day": 0,
+          "open": "00:00",
+          "close": "00:00"
+        }
+      ],
+      "utcIso": "2026-11-22T12:00:00Z",
+      "expectedOpen": true
+    }
+  ],
+  "pois": [
+    {
+      "id": "poi-alpha",
+      "name": "Alpha Roastery",
+      "category": "cafe",
+      "lat": -26.1076,
+      "lng": 28.0567,
+      "attributes": {
+        "rating": 4.8,
+        "hasBackupPower": true,
+        "wifiMbps": 120,
+        "noiseDb": 45,
+        "outlets": 0.9,
+        "dayPassCents": 0
+      },
+      "h3": "88ad36c541fffff",
+      "promoted": true,
+      "updatedAt": "2026-11-23T08:00:00Z",
+      "openingHours": [
+        {
+          "day": 1,
+          "open": "07:00",
+          "close": "18:00"
+        }
+      ]
+    },
+    {
+      "id": "poi-beta",
+      "name": "Beta Desk Hub",
+      "category": "coworking",
+      "lat": -26.108,
+      "lng": 28.057,
+      "attributes": {
+        "rating": 4.5,
+        "hasBackupPower": true,
+        "wifiMbps": 200,
+        "noiseDb": 38,
+        "outlets": 1.0,
+        "dayPassCents": 25000
+      },
+      "h3": "88ad36c541fffff",
+      "promoted": true,
+      "updatedAt": "2026-11-23T07:00:00Z",
+      "openingHours": [
+        {
+          "day": 1,
+          "open": "06:00",
+          "close": "22:00"
+        }
+      ]
+    },
+    {
+      "id": "poi-gamma",
+      "name": "Gamma Late Lounge",
+      "category": "cafe",
+      "lat": -26.1467,
+      "lng": 28.0416,
+      "attributes": {
+        "rating": 4.2,
+        "hasBackupPower": false,
+        "wifiMbps": 40,
+        "noiseDb": 62,
+        "outlets": 0.4,
+        "dayPassCents": 0
+      },
+      "promoted": true,
+      "updatedAt": "2026-11-20T08:00:00Z",
+      "openingHours": [
+        {
+          "day": 0,
+          "open": "22:00",
+          "close": "02:00"
+        }
+      ]
+    },
+    {
+      "id": "poi-delta",
+      "name": "Delta Quiet Library",
+      "category": "library",
+      "lat": -26.109,
+      "lng": 28.058,
+      "attributes": {
+        "rating": 4.9,
+        "hasBackupPower": true,
+        "wifiMbps": 80,
+        "noiseDb": 30,
+        "outlets": 0.8,
+        "dayPassCents": 0
+      },
+      "promoted": false,
+      "updatedAt": "2026-11-23T08:15:00Z",
+      "openingHours": [
+        {
+          "day": 1,
+          "open": "08:00",
+          "close": "17:00"
+        }
+      ]
+    }
+  ],
+  "filterCase": {
+    "categories": [
+      "cafe",
+      "coworking",
+      "library"
+    ],
+    "minRating": 4.4,
+    "openNowAtIso": "2026-11-23T08:30:00Z",
+    "hasBackupPower": true,
+    "origin": {
+      "lat": -26.1076,
+      "lng": 28.0567
+    },
+    "radiusMeters": 1000.0,
+    "expectedIds": [
+      "poi-alpha",
+      "poi-beta",
+      "poi-delta"
+    ]
+  },
+  "rankingCase": {
+    "nowIso": "2026-11-23T08:30:00Z",
+    "origin": {
+      "lat": -26.1076,
+      "lng": 28.0567
+    },
+    "maxPromoted": 1,
+    "expectedPromotedCappedIds": [
+      "poi-beta",
+      "poi-gamma"
+    ],
+    "expectedTopPromotedCount": 1
+  },
+  "clusteringCase": {
+    "zoom": 13,
+    "cellSizePx": 64,
+    "expectedClusterCount": 1,
+    "expectedLeafCount": 1
+  },
+  "crowdDecayCase": {
+    "baselinePercent": 40.0,
+    "reportLevelPercent": 80.0,
+    "ageMinutes": 45.0,
+    "halfLifeMinutes": 45.0,
+    "expectedEffectivePercent": 60.0,
+    "tolerance": 0.001
+  },
+  "radarNormalizationCase": {
+    "attributes": {
+      "wifiMbps": 100.0,
+      "noiseDb": 40.0
+    },
+    "specs": [
+      {
+        "key": "wifiMbps",
+        "label": "Wi-Fi",
+        "min": 0.0,
+        "max": 200.0,
+        "invert": false
+      },
+      {
+        "key": "noiseDb",
+        "label": "Quietness",
+        "min": 30.0,
+        "max": 80.0,
+        "invert": true
+      }
+    ],
+    "expectedValues": [
+      0.5,
+      0.8
+    ],
+    "tolerance": 0.001
+  }
+}
