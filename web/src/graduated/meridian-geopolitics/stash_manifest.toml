@@ -1,0 +1,90 @@
+# Stash Manifest: Meridian Geopolitics & Strategic Alliances Atlas
+
+[stash]
+name = "meridian-geopolitics"
+category = "geospatial"
+value_tier = "HIGH"
+source_project = "meridian-world-politics-strategic-alliances-atlas"
+source_archive = "meridian---world-politics-&-strategic-alliances-atlas.zip"
+extracted_date = "2026-12-01"
+extraction_priority = 1
+status = "graduated"
+graduated_to = "pc_fintech_rails/web_portal/src/graduated/meridian-geopolitics"
+flags = [
+  "primary-extract",
+  "sentient-wealth",
+  "pc_fintech_rails",
+  "pc_talent_match",
+  "pc_poi_map",
+  "geopolitics",
+  "d3-geo-projections",
+  "accessible-map-summary",
+  "8-unit-test-suites",
+]
+
+[metadata]
+description = "Geopolitical risk scoring, 14-bloc strategic alliance analytics, 177-territory country profiles, 6 d3-geo map projections, d3-force bilateral treaty network layout, 1914-2026 historical alliance timeline, accessible TTS/tabular map summaries, SVG annotation math, and PNG export metadata builders."
+maturity_indicators = [
+  "8 native Node v26 unit test suites (32/32 tests passing)",
+  "Erasable TypeScript compatible with node --experimental-strip-types",
+  "Zero Google GenAI SDK imports (server.ts excluded)",
+  "Complete 177-geometry world-atlas 110m country resolution verified",
+]
+
+[constitutional]
+status = "compliant"
+license_posture = "proprietary-commercial"
+em_dash = false
+en_dash = false
+genai_coupling = "none"
+test_coverage = "8-unit-test-suites-32-tests-pass"
+
+[graduation]
+recommended_layer = "L2"
+recommended_strategy = "extract-to-stash"
+recommended_surfaces = { ui = "required", tui = "none", cli = "optional", mcp = "optional" }
+blocking_open_points = ["none"]
+graduated_targets = [
+  "pc_fintech_rails/web_portal/src/graduated/meridian-geopolitics",
+  "pc_talent_match/ui/src/graduated/meridian-geopolitics",
+  "pc_poi_map/web/src/graduated/meridian-geopolitics",
+]
+
+[components]
+barrel = ["index.ts"]
+data = [
+  "src/data/alliances.ts",
+  "src/data/conflicts.ts",
+  "src/data/countries.ts",
+  "src/data/flashpoints.ts",
+  "src/data/gazetteer.ts",
+  "src/data/timeline.ts",
+]
+logic = [
+  "src/utils/accessibilitySummary.ts",
+  "src/utils/annotations.ts",
+  "src/utils/briefings.ts",
+  "src/utils/conflicts.ts",
+  "src/utils/exportMapPng.ts",
+  "src/utils/gazetteer.ts",
+  "src/utils/geopolitics.ts",
+  "src/utils/mapLegend.ts",
+  "src/utils/projections.ts",
+  "src/utils/timeline.ts",
+  "src/utils/treatyNetwork.ts",
+]
+tests = [
+  "src/utils/accessibilityAndBriefings.test.ts",
+  "src/utils/annotations.test.ts",
+  "src/utils/exportMapPng.test.ts",
+  "src/utils/geopolitics.test.ts",
+  "src/utils/legendAndCompare.test.ts",
+  "src/utils/newFeatures.test.ts",
+  "src/utils/projections.test.ts",
+  "src/utils/timeline.test.ts",
+]
+
+[notes]
+most_valuable = "6-projection d3-geo cartography with horizon culling (projections.ts), accessible screen-reader/TTS map summarizer (accessibilitySummary.ts), composite sovereign risk scoring (conflicts.ts), bilateral treaty force layout (treatyNetwork.ts), and 14-bloc alliance overlap engine (geopolitics.ts)."
+reuse_potential = "HIGH - directly reusable across sovereign wealth geopolitical risk (pc_fintech_rails), global talent corridor mapping (pc_talent_match), and cartographic projection/accessibility layers (pc_poi_map)."
+salvage_or_skip_rationale = "Extracted all pure src/data and src/utils modules; excluded server.ts and React UI views; stripped 17 em-dashes and 126 en-dashes; converted 3 TS enums to erasable const objects; fixed 3 upstream type/property bugs in briefings.ts and accessibilitySummary.ts; verified all 8 unit test suites (32/32 pass)."

@@ -1,0 +1,59 @@
+# Stash Manifest: Multi-Industry Fleet & Route Optimizer
+
+[stash]
+name = "route-optimizer"
+category = "geospatial"
+value_tier = "MEDIUM"
+source_project = "route-optimizer"
+source_zip = "route-optimizer.zip"
+extracted_date = "2026-12-01"
+extraction_priority = 2
+status = "ready-for-graduation"
+
+[metadata]
+description = "Multi-vehicle VRP/TSP route optimization, polar & axis-aligned geographic fleet clustering, time-window shift validation, Highveld/terrain elevation & EV battery depletion modeling, idle-gap on-demand job insertion, Base64Url route sharing, CSV/PDF manifest export, Gauteng stop fixtures, and EV charging station lookup."
+maturity_indicators = [
+  "Strict [INV-ZAR-CENTS] bigint minor units across serviceCostCents, revenueCents, and pricePerKwhCents",
+  "Provider-agnostic RouteNarrativePort replacing Google GenAI SDK calls",
+  "South African Gauteng fleet stops & Highveld elevation profile modeling",
+  "Node v26 native TypeScript unit test suite (routeOptimizer.test.ts)",
+]
+
+[constitutional]
+status = "compliant"
+license_posture = "proprietary-commercial"
+em_dash = false
+en_dash = false
+zar_cents = "enforced-bigint"
+genai_coupling = "none"
+test_coverage = "pure-logic-tested"
+
+[graduation]
+recommended_layer = "L2"
+recommended_strategy = "extract-to-stash"
+recommended_surfaces = { ui = "required", tui = "none", cli = "optional", mcp = "optional" }
+blocking_open_points = ["none"]
+
+[components]
+types = ["src/types.ts"]
+ports = ["src/ports/routeNarrativePort.ts"]
+logic = [
+  "src/utils/tspSolver.ts",
+  "src/utils/geoUtils.ts",
+  "src/utils/elevationUtils.ts",
+  "src/utils/routeGapsFinder.ts",
+  "src/utils/serviceTypeFilter.ts",
+  "src/utils/indexedDbCache.ts",
+  "src/utils/shareRouteLink.ts",
+  "src/utils/itineraryExporter.ts",
+]
+data = [
+  "src/data/gautengStops.ts",
+  "src/data/chargingStations.ts",
+]
+tests = ["routeOptimizer.test.ts"]
+
+[notes]
+most_valuable = "Geographic polar/NS/EW fleet clustering & time-window validator (tspSolver.ts), terrain-adjusted EV battery depletion model (elevationUtils.ts), and Gauteng operational stops + EV hub datasets."
+reuse_potential = "HIGH - directly reusable across field service dispatch, scholar transport, cold-chain logistics, and EV fleet routing."
+salvage_or_skip_rationale = "Extracted core routing, terrain/EV, idle-gap, export, and Gauteng datasets; stripped Google GenAI SDK coupling behind RouteNarrativePort; retrofitted all cost/revenue/tariff fields to bigint cents; converted API-bound test script into standalone Node unit tests."

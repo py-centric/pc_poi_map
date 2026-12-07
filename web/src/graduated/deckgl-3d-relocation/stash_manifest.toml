@@ -1,0 +1,65 @@
+# Stash Manifest: Deck.gl 3D Neighborhood Relocation Matcher
+
+[stash]
+name = "deckgl-3d-relocation"
+category = "geospatial"
+value_tier = "MEDIUM"
+source_project = "remix-3d-neighborhood-relocation-matcher"
+source_zip = "remix-3d-neighborhood-relocation-matcher.zip"
+extracted_date = "2026-12-01"
+extraction_priority = 3
+status = "ready-for-graduation"
+
+[metadata]
+description = "3D neighborhood relocation scoring, dual-workplace commute & rush-hour impact modeling, 15-minute walkability isochrone polygons and Deck.gl HeatmapLayer hex grids, TerraDraw map boundary editing, solar potential estimation, South African metro enclave datasets, and bigint minor-unit mortgage & price trend calculators."
+maturity_indicators = [
+  "Strict [INV-ZAR-CENTS] bigint minor units + integer basis points across all financial DTOs",
+  "Provider-agnostic RelocationAdvisorPort replacing Google GenAI SDK calls",
+  "Curated South African metro dataset (Cape Town, Johannesburg, Durban)",
+  "Node v26 native TypeScript unit test suite (relocation.test.ts)",
+]
+
+[constitutional]
+status = "compliant"
+license_posture = "proprietary-commercial"
+em_dash = false
+en_dash = false
+zar_cents = "enforced-bigint"
+genai_coupling = "none"
+test_coverage = "pure-logic-tested"
+
+[graduation]
+recommended_layer = "L2"
+recommended_strategy = "extract-to-stash"
+recommended_surfaces = { ui = "required", tui = "none", cli = "none", mcp = "optional" }
+blocking_open_points = ["none"]
+
+[components]
+types = ["src/types.ts"]
+ports = ["src/ports/relocationAdvisorPort.ts"]
+logic = [
+  "src/utils/geoUtils.ts",
+  "src/utils/amenities.ts",
+  "src/utils/baselineProfiles.ts",
+  "src/utils/matchingEngine.ts",
+  "src/utils/mortgageCalculator.ts",
+  "src/utils/solarPotential.ts",
+  "src/utils/walkabilityBoundary.ts",
+  "src/utils/walkabilityHeatmap.ts",
+  "src/utils/maps3dLoader.ts",
+]
+services = [
+  "src/services/curatedSouthAfricaData.ts",
+  "src/services/priceTrendService.ts",
+]
+ui = [
+  "src/components/SwipeCommuteMapOverlay.tsx",
+  "src/components/StreetViewOverlay.tsx",
+  "src/components/Tour3DNavigationOverlay.tsx",
+]
+tests = ["relocation.test.ts"]
+
+[notes]
+most_valuable = "Walkability hex-grid heatmap & 15-min GeoJSON isochrone builder (walkabilityHeatmap.ts, walkabilityBoundary.ts), dual-commute matching engine (matchingEngine.ts), and bigint minor-unit SA mortgage calculator (mortgageCalculator.ts)."
+reuse_potential = "HIGH - directly reusable for South African residential relocation portals, urban walkability scoring, and Deck.gl + TerraDraw spatial overlays."
+salvage_or_skip_rationale = "Extracted core geospatial/financial utils, SA curated metro data, and Deck.gl/TerraDraw 3D UI overlays; stripped Google GenAI SDK server coupling behind RelocationAdvisorPort; retrofitted all money fields to bigint cents and integer basis points."

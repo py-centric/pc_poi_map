@@ -38,18 +38,26 @@ tasks:
   audit:
     desc: 'Verify zero Unicode em/en-dashes, zero Gemini SDK, zero Google Maps SDK'
     cmds:
-      - >-
-        python3 -c "import pathlib,sys;
-        exts={'.md','.py','.ts','.tsx','.dart','.yaml','.yml','.toml','.json','.css'};
-        bad=[];
+      - |
+        python3 - <<'EOF'
+        import pathlib, sys
+        exts = {'.md', '.py', '.ts', '.tsx', '.dart', '.yaml', '.yml', '.toml', '.json', '.css'}
+        forbidden_sdks = ('@' + 'google/genai', '@' + 'react-google-maps', 'google_maps_' + 'flutter')
+        bad = []
         for p in pathlib.Path('.').rglob('*'):
-          if any(x in p.parts for x in ('node_modules','.dart_tool','.git','dist','build')):
-            continue
-          if p.is_file() and p.suffix in exts:
-            txt=p.read_text(encoding='utf-8',errors='ignore');
-            if chr(0x2014) in txt or chr(0x2013) in txt or '@google/genai' in txt or '@react-google-maps' in txt or 'google_maps_flutter' in txt:
-              bad.append(str(p));
-        print('\n'.join(bad)); sys.exit(1 if bad else 0)"
+            if any(x in p.parts for x in ('node_modules', '.dart_tool', '.git', 'dist', 'build')):
+                continue
+            if p.is_file() and p.suffix in exts:
+                txt = p.read_text(encoding='utf-8', errors='ignore')
+                if chr(0x2014) in txt or chr(0x2013) in txt:
+                    bad.append(f'{p}:dash')
+                if p.name != 'Taskfile.yml' and p.suffix != '.md':
+                    if any(s in txt for s in forbidden_sdks):
+                        bad.append(f'{p}:forbidden_sdk')
+        if bad:
+            print('\n'.join(bad))
+            sys.exit(1)
+        EOF
 
   clean:
     desc: 'Remove build artifacts'

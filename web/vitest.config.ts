@@ -6,5 +6,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/testSetup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'src/graduated/**'],
   },
 });

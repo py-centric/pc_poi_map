@@ -2,7 +2,7 @@
   "name": "@pycentric/poi-map",
   "version": "0.1.0",
   "description": "Provider-agnostic POI map, filtering, deterministic ranking, clustering, and analytics UI kit.",
-  "license": "AGPL-3.0-or-later OR LicenseRef-PyCentric-Commercial",
+  "license": "UNLICENSED",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -1,0 +1,10 @@
+# System Under Test for pc_poi_map (ADR-L0-DX-07)
+name: "pc_poi_map"
+type: CLI
+security_allowlist:
+  allowed_paths: []
+  allowed_cli_commands:
+    - "cordon"
+    - "task"
+max_parallel_connections: 5
+retention_days: 30
