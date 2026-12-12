@@ -27,3 +27,24 @@ jobs:
       - run: cd flutter && flutter pub get
       - run: cd flutter && flutter analyze
       - run: cd flutter && flutter test
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # ADR-L0-DX-07 contract gates. cordon and tea are standalone PyCentric
+      # binaries rather than registry packages, so the runner enforces them
+      # only when they are already on PATH. Both runs are parse-only.
+      - name: Cordon sandbox config (ADR-L0-DX-07)
+        run: |
+          if command -v cordon >/dev/null 2>&1; then
+            cordon config validate --file .cordon.toml
+          else
+            echo "cordon not on PATH; skipping sandbox config validation"
+          fi
+      - name: Tea contract validation (ADR-L0-DX-07)
+        run: |
+          if command -v tea >/dev/null 2>&1; then
+            tea run tests/tea/smoke.tea --parser local --validate
+          else
+            echo "tea not on PATH; skipping contract validation"
+          fi

@@ -38,11 +38,21 @@ tasks:
   tea:
     desc: 'Run Tea smoke contract'
     cmds:
-      - NO_PROXY=127.0.0.1,localhost TEA_ALLOW_LOOPBACK=true tea run tests/tea/smoke.tea
+      - command -v tea >/dev/null 2>&1 || { echo "tea is not installed" >&2; exit 1; }
+      # --parser local: the NLP service on :8080 is optional and a CI runner
+      # does not host it. The deterministic parser handles this grammar.
+      - NO_PROXY=127.0.0.1,localhost TEA_ALLOW_LOOPBACK=true tea run tests/tea/smoke.tea --parser local
+
+  tea:validate:
+    desc: 'Validate Tea suites without executing any step'
+    cmds:
+      - command -v tea >/dev/null 2>&1 || { echo "tea is not installed" >&2; exit 1; }
+      - tea run tests/tea/smoke.tea --parser local --validate
 
   cordon:
     desc: 'Validate Cordon profile'
     cmds:
+      - command -v cordon >/dev/null 2>&1 || { echo "cordon is not installed" >&2; exit 1; }
       - cordon config validate --file .cordon.toml
 
   audit:
@@ -80,3 +90,5 @@ tasks:
       - task: audit
       - task: lint
       - task: test
+      - task: cordon
+      - task: tea:validate
