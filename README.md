@@ -72,3 +72,7 @@ Widget buildPoiMap(List<Poi> pois, MapProviderPort provider) {
 cd web && npm install && npx tsc --noEmit && npx vitest run
 cd flutter && flutter pub get && flutter analyze && flutter test
 ```
+
+## CI
+
+`.github/workflows/ci.yml` runs the web typecheck and Vitest suite plus Flutter analyze and test. Cordon validation is available through `task` and the Tea smoke contract.
