@@ -35,6 +35,16 @@ tasks:
     cmds:
       - task: test:fast
 
+  tea:
+    desc: 'Run Tea smoke contract'
+    cmds:
+      - NO_PROXY=127.0.0.1,localhost TEA_ALLOW_LOOPBACK=true tea run tests/tea/smoke.tea
+
+  cordon:
+    desc: 'Validate Cordon profile'
+    cmds:
+      - cordon config validate --file .cordon.toml
+
   audit:
     desc: 'Verify zero Unicode em/en-dashes, zero Gemini SDK, zero Google Maps SDK'
     cmds:
