@@ -2,6 +2,8 @@
 schema_version = "1.0.0"
 
 [project]
+engagement_tier = "internal"
+license_posture = "dual-licensed"
 license = "AGPL-3.0-or-later OR LicenseRef-PyCentric-Commercial"
 name = "pc_poi_map"
 version = "0.1.0"

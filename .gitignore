@@ -13,3 +13,7 @@ __pycache__/
 # Tea execution cache and local result database
 .tea-cache/
 tea.db
+.pytest_cache/
+.ruff_cache/
+target/
+.coverage
