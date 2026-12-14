@@ -17,3 +17,4 @@ tea.db
 .ruff_cache/
 target/
 .coverage
+demo-dist/
