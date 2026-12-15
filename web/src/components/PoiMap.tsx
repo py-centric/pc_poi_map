@@ -133,7 +133,7 @@ export function PoiMap({
             data-provider={provider.providerId}
             style={{ minHeight: '340px', width: '100%' }}
           />
-          {provider.providerId === 'fake' && (
+          {(provider.providerId === 'fake' || provider.providerId === 'fake-map-provider') && (
             <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateRows: 'auto 1fr' }}>
               <div
                 style={{
