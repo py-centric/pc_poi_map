@@ -11,10 +11,10 @@ extraction_priority = 2
 status = "ready-for-graduation"
 
 [metadata]
-description = "Geospatial proximity search, Haversine & traffic-aware route matrix calculation, Web Mercator off-screen compass ray projection, SAST (Africa/Johannesburg) RFC 5545 ICS calendar export, RFC 2426 vCard export, RFC 4180 CSV export, IndexedDB persistence, and geofenced proximity alerting."
+description = "Geospatial proximity search, sovereign zero-Google interactive SVG map, Haversine & deterministic offline route calculation, Web Mercator off-screen compass ray projection, SAST (Africa/Johannesburg) RFC 5545 ICS calendar export, RFC 2426 vCard export, RFC 4180 CSV export, IndexedDB persistence, and geofenced proximity alerting."
 maturity_indicators = [
   "Pure TypeScript geospatial math & projection utilities (EPSG:4326 -> EPSG:3857)",
-  "Provider-agnostic MapsConfigPort decoupling Google Maps loader configuration",
+  "SovereignMapsConfigPort with zero-Google offline SVG interactive map adapter",
   "Offline-resilient Haversine fallback & IndexedDB cache",
   "Node v26 native TypeScript unit test suite (proximitySearch.test.ts)",
 ]
@@ -35,11 +35,14 @@ recommended_surfaces = { ui = "required", tui = "none", cli = "none", mcp = "opt
 blocking_open_points = ["none"]
 
 [components]
-types = ["types.ts", "custom-elements.d.ts"]
-ports = ["mapsLoader.ts (MapsConfigPort)"]
+types = ["types.ts"]
+ports = ["sovereignMaps.ts (SovereignMapsConfigPort)"]
 logic = [
   "distance.ts",
+  "sovereignViewport.ts",
   "routeDistance.ts",
+  "routeProgress.ts",
+  "mapMarkers.ts",
   "calendarIcs.ts",
   "vcard.ts",
   "exportCsv.ts",
@@ -48,6 +51,14 @@ logic = [
 ]
 ui_and_hooks = [
   "MapView.tsx",
+  "SovereignMapCanvas.tsx",
+  "MapMarkerGlyph.tsx",
+  "MapViewHud.tsx",
+  "StorePopup.tsx",
+  "mapTheme.ts",
+  "mapIcons.tsx",
+  "useRouteOverlay.ts",
+  "useContainerSize.ts",
   "useFavoriteProximityWatcher.ts",
 ]
 tests = ["proximitySearch.test.ts"]
@@ -55,4 +66,4 @@ tests = ["proximitySearch.test.ts"]
 [notes]
 most_valuable = "Haversine distance & Web Mercator screen-edge compass ray math (distance.ts), RouteMatrix with offline Haversine fallback (routeDistance.ts), and South African SAST timezone RFC 5545 ICS generator (calendarIcs.ts)."
 reuse_potential = "HIGH - directly reusable across store locators, service coverage maps, clinic/school proximity finders, and field logistics."
-salvage_or_skip_rationale = "Retained all 9 core geospatial modules, repaired relative imports, added standalone types.ts and weather.ts, decoupled AI Studio attribution IDs behind MapsConfigPort, and parameterized prototype branding."
+salvage_or_skip_rationale = "Retained all core geospatial modules, repaired relative imports, added standalone types.ts and weather.ts, purged every Google Maps SDK symbol behind the zero-key SovereignMapsConfigPort offline SVG map adapter, and parameterized prototype branding."

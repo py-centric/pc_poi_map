@@ -1,31 +1,33 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import {
-  Eye,
-  RotateCcw,
-  ArrowLeft,
-  MapPin,
-  Loader2,
-  AlertCircle,
-  Compass,
-  Calendar
-} from 'lucide-react';
-import { loadGoogleMapsScript } from '../utils/maps3dLoader.ts';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { ShellIcon } from '../utils/sovereignIcons.tsx';
+import { sovereignShellPalette } from '../utils/sovereignPalette.ts';
+import { getSovereignMapsAttribution, OSM_COPYRIGHT_URL } from '../utils/sovereignMapsLoader.ts';
+import { seededUnit } from '../utils/commuteTraffic.ts';
 
-interface StreetViewOverlayProps {
+/**
+ * Sovereign ground-level entrance preview. Replaces the former vendor
+ * panorama SDK with a deterministic offline SVG street scene seeded by the
+ * entrance coordinates: drag (or arrow keys) to look around, "Face Entrance"
+ * snaps back to the computed entrance bearing. Zero Google SDK symbols, zero
+ * API keys, zero external imagery.
+ */
+
+export interface StreetViewOverlayProps {
   isOpen: boolean;
   lat: number;
   lng: number;
   propertyTitle: string;
   propertyAddress: string;
-  apiKey: string;
+  /** @deprecated Kept for API compatibility; sovereign preview requires no key. */
+  apiKey?: string;
   onClose: () => void;
 }
 
 /**
- * Computes initial compass bearing (0-360 deg) from the Street View camera position
- * directly toward the property's entrance coordinates so the panorama faces the facade.
+ * Computes initial compass bearing (0-360 deg) from the camera position
+ * directly toward the property's entrance coordinates so the scene faces the facade.
  */
-function computeEntranceHeading(
+export function computeEntranceHeading(
   fromLat: number,
   fromLng: number,
   toLat: number,
@@ -33,307 +35,171 @@ function computeEntranceHeading(
 ): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const toDeg = (rad: number) => (rad * 180) / Math.PI;
-
   const lat1 = toRad(fromLat);
   const lat2 = toRad(toLat);
   const dLon = toRad(toLng - fromLng);
-
   const y = Math.sin(dLon) * Math.cos(lat2);
-  const x =
-    Math.cos(lat1) * Math.sin(lat2) -
-    Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
-
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
   return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
+interface FacadeBlock {
+  x: number;
+  width: number;
+  height: number;
+  windows: number;
+}
+
+function buildFacadeBlocks(seed: number): FacadeBlock[] {
+  const blocks: FacadeBlock[] = [];
+  let x = -80;
+  for (let i = 0; i < 12; i++) {
+    const width = 60 + Math.round(seededUnit(seed + i * 7) * 70);
+    const height = 90 + Math.round(seededUnit(seed + i * 13) * 110);
+    blocks.push({ x, width, height, windows: 2 + Math.floor(seededUnit(seed + i * 17) * 4) });
+    x += width + 8;
+  }
+  return blocks;
+}
+
 export const StreetViewOverlay: React.FC<StreetViewOverlayProps> = ({
-  isOpen,
-  lat,
-  lng,
-  propertyTitle,
-  propertyAddress,
-  apiKey,
-  onClose
+  isOpen, lat, lng, propertyTitle, propertyAddress, onClose,
 }) => {
-  const panoContainerRef = useRef<HTMLDivElement>(null);
-  const panoramaRef = useRef<any>(null);
-  const initialEntranceRef = useRef<{ pano: string; heading: number; pitch: number } | null>(null);
+  const p = sovereignShellPalette('roadmap');
+  // Camera sits slightly south-west of the entrance so the bearing is meaningful.
+  const entranceHeading = useMemo(
+    () => computeEntranceHeading(lat - 0.0004, lng - 0.0004, lat, lng),
+    [lat, lng]
+  );
+  const [heading, setHeading] = useState(entranceHeading);
+  const dragRef = useRef<{ x: number; heading: number } | null>(null);
+  const seed = Math.abs(Math.round((lat * 1000 + lng * 1000) * 13));
+  const blocks = useMemo(() => buildFacadeBlocks(seed), [seed]);
 
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [panoMetadata, setPanoMetadata] = useState<{
-    description?: string;
-    imageDate?: string;
-    heading: number;
-  }>({ heading: 0 });
+  const facingOffset = (((heading - entranceHeading) % 360) + 360) % 360;
+  const sceneShift = -((facingOffset > 180 ? facingOffset - 360 : facingOffset) * 3.2);
+  const facingEntrance = Math.abs(facingOffset) < 8 || Math.abs(facingOffset - 360) < 8;
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    let isCancelled = false;
-    setIsLoading(true);
-    setErrorMessage(null);
-
-    const initStreetView = async () => {
-      try {
-        await loadGoogleMapsScript(apiKey);
-        const google = (window as any).google;
-        if (!google?.maps) {
-          throw new Error('Google Maps JavaScript API could not be loaded.');
-        }
-
-        const svLib = google.maps.importLibrary
-          ? await google.maps.importLibrary('streetView')
-          : google.maps;
-
-        const StreetViewServiceCtor = svLib.StreetViewService || google.maps.StreetViewService;
-        const StreetViewPanoramaCtor = svLib.StreetViewPanorama || google.maps.StreetViewPanorama;
-
-        if (!StreetViewServiceCtor || !StreetViewPanoramaCtor) {
-          throw new Error('Google Street View library is unavailable.');
-        }
-
-        const svService = new StreetViewServiceCtor();
-        const targetLocation = { lat, lng };
-        const preference = svLib.StreetViewPreference?.NEAREST ?? 'nearest';
-        const source = svLib.StreetViewSource?.OUTDOOR ?? 'outdoor';
-
-        let panoData: any = null;
-        const attemptRadii = [75, 180];
-
-        for (const radius of attemptRadii) {
-          try {
-            const response = await svService.getPanorama({
-              location: targetLocation,
-              radius,
-              preference,
-              source
-            });
-            if (response?.data?.location?.pano) {
-              panoData = response.data;
-              break;
-            }
-          } catch (lookupErr: any) {
-            const msg = String(lookupErr?.message || lookupErr?.code || lookupErr || '');
-            if (
-              msg.includes('OVER_QUERY_LIMIT') ||
-              msg.includes('RESOURCE_EXHAUSTED') ||
-              lookupErr?.status === 429
-            ) {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-              }
-              throw new Error('Google Maps quota limit reached for Street View.');
-            }
-          }
-        }
-
-        if (isCancelled) return;
-
-        if (!panoData?.location?.pano) {
-          setErrorMessage(
-            'Ground-level outdoor Street View imagery is not available at these exact entrance coordinates.'
-          );
-          setIsLoading(false);
-          return;
-        }
-
-        const panoLatLng = panoData.location.latLng;
-        const camLat =
-          typeof panoLatLng?.lat === 'function' ? panoLatLng.lat() : panoLatLng?.lat ?? lat;
-        const camLng =
-          typeof panoLatLng?.lng === 'function' ? panoLatLng.lng() : panoLatLng?.lng ?? lng;
-
-        const facingHeading = computeEntranceHeading(camLat, camLng, lat, lng);
-        const initialPov = { heading: facingHeading, pitch: 5 };
-
-        initialEntranceRef.current = {
-          pano: panoData.location.pano,
-          heading: facingHeading,
-          pitch: 5
-        };
-
-        if (!panoContainerRef.current) return;
-
-        const panoDiv = document.createElement('div');
-        panoDiv.style.width = '100%';
-        panoDiv.style.height = '100%';
-        panoContainerRef.current.replaceChildren(panoDiv);
-
-        const panorama = new StreetViewPanoramaCtor(panoDiv, {
-          pano: panoData.location.pano,
-          pov: initialPov,
-          zoom: 1,
-          addressControl: false,
-          linksControl: true,
-          panControl: true,
-          zoomControl: true,
-          enableCloseButton: false,
-          motionTracking: false,
-          fullscreenControl: false,
-          visible: true
-        });
-
-        panoramaRef.current = panorama;
-
-        panorama.addListener('pov_changed', () => {
-          if (isCancelled) return;
-          const currentPov = panorama.getPov();
-          if (currentPov && Number.isFinite(currentPov.heading)) {
-            setPanoMetadata((prev) => ({
-              ...prev,
-              heading: ((currentPov.heading % 360) + 360) % 360
-            }));
-          }
-        });
-
-        setPanoMetadata({
-          description: panoData.location.shortDescription || panoData.location.description || propertyAddress,
-          imageDate: panoData.imageDate,
-          heading: facingHeading
-        });
-        setIsLoading(false);
-      } catch (err: any) {
-        if (isCancelled) return;
-        console.warn('Street View initialization notice:', err);
-        setErrorMessage(err?.message || 'Unable to initialize 360° Street View.');
-        setIsLoading(false);
-      }
-    };
-
-    initStreetView();
-
-    return () => {
-      isCancelled = true;
-      if (panoramaRef.current) {
-        try {
-          const google = (window as any).google;
-          if (google?.maps?.event) {
-            google.maps.event.clearInstanceListeners(panoramaRef.current);
-          }
-          panoramaRef.current.setVisible(false);
-        } catch (e) {}
-        panoramaRef.current = null;
-      }
-      if (panoContainerRef.current) {
-        panoContainerRef.current.replaceChildren();
-      }
-    };
-  }, [isOpen, lat, lng, apiKey, propertyAddress]);
-
-  const handleRecenterOnEntrance = useCallback(() => {
-    const pano = panoramaRef.current;
-    const saved = initialEntranceRef.current;
-    if (!pano || !saved) return;
-    try {
-      pano.setPano(saved.pano);
-      pano.setPov({ heading: saved.heading, pitch: saved.pitch });
-      pano.setZoom(1);
-    } catch (e) {}
-  }, []);
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!Number.isFinite(e.clientX)) return;
+    dragRef.current = { x: e.clientX, heading };
+    if (typeof e.currentTarget.setPointerCapture === 'function') e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const drag = dragRef.current;
+    if (!drag || !Number.isFinite(e.clientX)) return;
+    setHeading((((drag.heading + (e.clientX - drag.x) * 0.35) % 360) + 360) % 360);
+  };
+  const handlePointerUp = () => {
+    dragRef.current = null;
+  };
+  const handleKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setHeading((h) => (h - 10 + 360) % 360); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); setHeading((h) => (h + 10) % 360); }
+    if (e.key === 'Escape') onClose();
+  };
+  const faceEntrance = useCallback(() => setHeading(entranceHeading), [entranceHeading]);
 
   if (!isOpen) return null;
 
   return (
     <div
-      className="absolute inset-0 z-[25] bg-slate-950 flex flex-col animate-in fade-in duration-200"
       role="region"
-      aria-label={`360-degree Google Street View of ${propertyTitle}`}
+      aria-label={`Ground-level entrance preview of ${propertyTitle}`}
+      data-testid="street-view-overlay"
+      style={{ position: 'absolute', inset: 0, zIndex: 25, display: 'flex', flexDirection: 'column', background: p.surfaceSubtle, color: p.textPrimary, colorScheme: 'light dark' }}
     >
-      {/* Interactive Google Street View Panorama Mount */}
-      <div ref={panoContainerRef} className="w-full h-full relative" />
+      <svg
+        viewBox="0 0 640 360"
+        role="img"
+        aria-label={`Deterministic street scene facing ${Math.round(heading)} degrees toward ${propertyTitle}`}
+        tabIndex={0}
+        style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none', cursor: 'grab', outline: 'none' }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onKeyDown={handleKeyDown}
+      >
+        <defs>
+          <linearGradient id="sov-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={`color-mix(in srgb, ${p.accent} 22%, ${p.surface})`} />
+            <stop offset="100%" stopColor={p.surface} />
+          </linearGradient>
+        </defs>
+        <rect width="640" height="220" fill="url(#sov-sky)" />
+        <rect y="220" width="640" height="140" fill={`color-mix(in srgb, ${p.textPrimary} 12%, ${p.surfaceSubtle})`} />
 
-      {/* Loading Overlay */}
-      {isLoading && (
-        <div className="absolute inset-0 z-30 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 text-white p-6 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center">
-            <Loader2 className="w-6 h-6 text-amber-400 animate-spin" />
+        <g transform={`translate(${sceneShift.toFixed(1)}, 0)`}>
+          {blocks.map((block, i) => (
+            <g key={`facade-${i}`}>
+              <rect x={block.x} y={220 - block.height} width={block.width} height={block.height} fill={`color-mix(in srgb, ${p.textPrimary} ${18 + (i % 3) * 8}%, ${p.surface})`} stroke={p.border} strokeWidth={1} />
+              {Array.from({ length: block.windows }).map((_, w) => (
+                <rect key={`win-${w}`} x={block.x + 10 + w * 18} y={220 - block.height + 16} width={10} height={14} fill={`color-mix(in srgb, ${p.accent} 30%, ${p.surface})`} />
+              ))}
+            </g>
+          ))}
+          {/* Entrance facade highlighted at the center of the scene */}
+          <g transform="translate(280, 0)">
+            <rect x="0" y="100" width="80" height="120" fill={`color-mix(in srgb, ${p.gold} 26%, ${p.surface})`} stroke={p.gold} strokeWidth={2} />
+            <rect x="28" y="160" width="24" height="60" fill={`color-mix(in srgb, ${p.textPrimary} 55%, ${p.surface})`} />
+            <text x="40" y="94" textAnchor="middle" fontSize="11" fontWeight={700} fill={p.textPrimary}>
+              {propertyTitle.length > 20 ? `${propertyTitle.slice(0, 19)}..` : propertyTitle}
+            </text>
+          </g>
+        </g>
+
+        {/* Road with perspective center line */}
+        <polygon points="240,360 400,360 340,220 300,220" fill={`color-mix(in srgb, ${p.textPrimary} 26%, ${p.surfaceSubtle})`} />
+        <line x1="320" y1="360" x2="320" y2="220" stroke={p.surface} strokeWidth={3} strokeDasharray="14 12" />
+
+        {/* Compass rose */}
+        <g transform="translate(580, 52)">
+          <circle r="30" fill={p.surface} stroke={p.border} strokeWidth={1.5} />
+          <g transform={`rotate(${-heading})`}>
+            <polygon points="0,-22 6,6 0,0 -6,6" fill={p.danger} />
+            <polygon points="0,22 6,-6 0,0 -6,-6" fill={p.textMuted} />
+          </g>
+          <text y="-34" textAnchor="middle" fontSize="10" fontWeight={700} fill={p.textSecondary}>N</text>
+        </g>
+      </svg>
+
+      <div style={{ position: 'absolute', bottom: 34, left: 12, right: 12, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', justifyContent: 'space-between', pointerEvents: 'none' }}>
+        <div style={{ pointerEvents: 'auto', padding: 12, maxWidth: 340, background: p.surface, border: `1px solid ${p.border}`, borderRadius: 'var(--m3e-shape-md, 16px)', boxShadow: `0 10px 30px color-mix(in srgb, ${p.textPrimary} 30%, transparent)`, display: 'grid', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, color: p.gold }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <ShellIcon name="eye" size={13} />
+              Sovereign Entrance Preview
+            </span>
+            <span style={{ color: p.textSecondary }}>{Math.round(heading)}° POV</span>
           </div>
-          <div>
-            <p className="text-sm font-bold text-white">Loading 360° Street View</p>
-            <p className="text-xs text-slate-400 mt-1">
-              Locating ground-level panorama at entrance ({lat.toFixed(5)}, {lng.toFixed(5)})
-            </p>
+          <div style={{ fontSize: 12, fontWeight: 700 }}>{propertyTitle}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: p.textSecondary }}>
+            <ShellIcon name="mapPin" size={12} style={{ color: p.gold }} />
+            <span>{propertyAddress}</span>
           </div>
-        </div>
-      )}
-
-      {/* Unavailable / Error Fallback Overlay */}
-      {errorMessage && !isLoading && (
-        <div className="absolute inset-0 z-30 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center text-white">
-          <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-400 mb-3">
-            <AlertCircle className="w-7 h-7" />
+          <div style={{ fontSize: 10, color: p.textMuted }}>
+            Entrance: {lat.toFixed(5)}, {lng.toFixed(5)} {facingEntrance ? '· facing entrance' : '· drag to look around'}
           </div>
-          <h3 className="text-base sm:text-lg font-extrabold mb-1.5">Street View Unavailable Here</h3>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-md mb-5 leading-relaxed">
-            {errorMessage}
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm shadow-xl transition flex items-center gap-2"
-          >
-            <Compass className="w-4 h-4" />
-            <span>Return to 3D Photorealistic Map</span>
-          </button>
-        </div>
-      )}
-
-      {/* Street View Entrance HUD (Bottom-Left, Clear of Top Nav Bar) */}
-      {!isLoading && !errorMessage && (
-        <div className="absolute bottom-4 left-3 right-3 sm:left-4 sm:right-auto z-30 pointer-events-none flex flex-wrap items-end justify-between gap-2 max-w-xl">
-          <div className="pointer-events-auto p-3 rounded-2xl bg-slate-950/88 backdrop-blur-md border border-amber-500/40 text-white shadow-2xl space-y-2 max-w-sm">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 text-amber-400 text-[11px] font-extrabold uppercase tracking-wider">
-                <Eye className="w-3.5 h-3.5 shrink-0" />
-                <span>360° Ground Street View</span>
-              </div>
-              <span className="text-[10px] font-mono text-slate-300 tabular-nums">
-                {Math.round(panoMetadata.heading)}° POV
-              </span>
-            </div>
-
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-white truncate">{propertyTitle}</div>
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-300 mt-0.5 truncate">
-                <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
-                <span className="truncate">{panoMetadata.description || propertyAddress}</span>
-              </div>
-              <div className="flex items-center gap-3 mt-1 text-[10px] text-slate-400 tabular-nums">
-                <span>
-                  Entrance: {lat.toFixed(5)}, {lng.toFixed(5)}
-                </span>
-                {panoMetadata.imageDate && (
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="w-2.5 h-2.5" />
-                    <span>{panoMetadata.imageDate}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={handleRecenterOnEntrance}
-                className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[11px] font-bold flex items-center gap-1.5 transition"
-                title="Snap 360° view back to property entrance coordinates"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Face Entrance</span>
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold flex items-center gap-1.5 transition"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to 3D Map</span>
-              </button>
-            </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" onClick={faceEntrance} title="Snap view back to property entrance bearing" style={{ minHeight: 44, padding: '8px 12px', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 'var(--m3e-shape-sm, 10px)', border: `1px solid ${p.border}`, background: p.surfaceSubtle, color: p.textPrimary, cursor: 'pointer' }}>
+              <ShellIcon name="rotate" size={13} />
+              Face Entrance
+            </button>
+            <button type="button" onClick={onClose} style={{ minHeight: 44, padding: '8px 12px', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 'var(--m3e-shape-sm, 10px)', border: 'none', background: p.gold, color: p.surface, cursor: 'pointer' }}>
+              <ShellIcon name="arrowLeft" size={13} />
+              Back to Map
+            </button>
           </div>
         </div>
-      )}
+      </div>
+
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', justifyContent: 'flex-end', padding: '3px 8px', fontSize: 10, color: p.textSecondary, background: `color-mix(in srgb, ${p.surface} 82%, transparent)` }}>
+        <span>Offline deterministic scene · </span>
+        <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', marginLeft: 4 }}>
+          {getSovereignMapsAttribution()}
+        </a>
+      </div>
     </div>
   );
 };

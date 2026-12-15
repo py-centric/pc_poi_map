@@ -79,7 +79,7 @@ export function formatPreciseDistance(distanceKm: number, unit: DistanceUnit = '
 export function getStoreOpenStatus(hours: DayHours[]): StoreOpenStatus {
   const now = new Date();
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const currentDayName = days[now.getDay()];
+  const currentDayName = days[now.getDay()] ?? 'Sunday';
 
   const todayHours = hours.find((h) => h.day.toLowerCase() === currentDayName.toLowerCase());
   if (!todayHours || todayHours.isClosed) {
@@ -98,8 +98,8 @@ export function getStoreOpenStatus(hours: DayHours[]): StoreOpenStatus {
     };
   }
 
-  const [openHour, openMin] = todayHours.open.split(':').map(Number);
-  const [closeHour, closeMin] = todayHours.close.split(':').map(Number);
+  const [openHour = 0, openMin = 0] = todayHours.open.split(':').map(Number);
+  const [closeHour = 0, closeMin = 0] = todayHours.close.split(':').map(Number);
 
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const openMinutes = openHour * 60 + openMin;
@@ -143,7 +143,7 @@ export function getStoreOpenStatus(hours: DayHours[]): StoreOpenStatus {
  * Converts a 24-hour time string ("14:30") to standard 12-hour AM/PM format ("2:30 PM").
  */
 export function formatTime12h(time24: string): string {
-  const [hStr, mStr] = time24.split(':');
+  const [hStr = '0', mStr = '00'] = time24.split(':');
   const h = parseInt(hStr, 10);
   const period = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
@@ -153,40 +153,36 @@ export function formatTime12h(time24: string): string {
 export type TravelModeOption = 'driving' | 'walking' | 'transit';
 
 /**
- * Generates an official Google Maps directions link to the store destination,
- * including the user's current coordinates as origin when available and the
- * chosen travel mode ('driving', 'walking', or 'transit').
+ * Builds a provider-agnostic `geo:` URI (RFC 5870) for a coordinate pair,
+ * optionally labeled with a place name. Opens in the device's default
+ * sovereign map handler; no vendor deep links or API keys are involved.
  */
-export function getDirectionsUrl(
-  store: StoreBranch,
-  userCoords?: Coordinates | null,
-  travelMode: TravelModeOption = 'driving'
-): string {
-  const params = new URLSearchParams({
-    api: '1',
-    destination: `${store.position.lat},${store.position.lng}`,
-    travelmode: travelMode,
-  });
-  if (userCoords) {
-    params.set('origin', `${userCoords.lat},${userCoords.lng}`);
-  }
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
+export function buildGeoUri(position: Coordinates, label?: string): string {
+  const lat = Number(position.lat.toFixed(6));
+  const lng = Number(position.lng.toFixed(6));
+  const base = `geo:${lat},${lng}`;
+  if (!label || !label.trim()) return base;
+  return `${base}?q=${lat},${lng}(${encodeURIComponent(label.trim())})`;
 }
 
 /**
- * Generates a direct Google Maps turn-by-turn navigation deep link for the store's exact coordinates.
+ * Generates a sovereign `geo:` directions link to the store destination.
+ * Origin and travel mode are handled by the in-app route summary; the URI
+ * itself only carries the destination coordinates and label.
  */
-export function getNavigationUrl(store: StoreBranch, userCoords?: Coordinates | null): string {
-  const params = new URLSearchParams({
-    api: '1',
-    destination: `${store.position.lat},${store.position.lng}`,
-    travelmode: 'driving',
-    dir_action: 'navigate',
-  });
-  if (userCoords) {
-    params.set('origin', `${userCoords.lat},${userCoords.lng}`);
-  }
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
+export function getDirectionsUrl(
+  store: StoreBranch,
+  _userCoords?: Coordinates | null,
+  _travelMode: TravelModeOption = 'driving'
+): string {
+  return buildGeoUri(store.position, store.title);
+}
+
+/**
+ * Generates a sovereign `geo:` navigation deep link for the store's exact coordinates.
+ */
+export function getNavigationUrl(store: StoreBranch, _userCoords?: Coordinates | null): string {
+  return buildGeoUri(store.position, store.title);
 }
 
 /**
@@ -201,7 +197,7 @@ export function getStoreDeepLink(storeId: string): string {
 
 /**
  * Converts Geographic LatLng to 2D Screen Pixel relative to map container center
- * using Web Mercator (EPSG:3857) projection (matching Google Maps pixel coordinates).
+ * using Web Mercator (EPSG:3857) projection (standard slippy-map pixel convention).
  */
 export function latLngToScreenPixel(
   targetLat: number,

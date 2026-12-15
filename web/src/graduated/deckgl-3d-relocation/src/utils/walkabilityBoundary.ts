@@ -73,9 +73,10 @@ export function buildWalkabilityRadiusBoundary(
     polygonCoordinates.push(offsetLatLng(home.lat, home.lng, angle, vertexDist));
   }
 
+  const firstVertex = polygonCoordinates[0] ?? { lat: home.lat, lng: home.lng };
   const closedRing: [number, number][] = [
     ...polygonCoordinates.map((pt) => [pt.lng, pt.lat] as [number, number]),
-    [polygonCoordinates[0].lng, polygonCoordinates[0].lat],
+    [firstVertex.lng, firstVertex.lat],
   ];
 
   const areaSqKm = Number(

@@ -1,6 +1,6 @@
 # Deck.gl 3D Neighborhood Relocation (`stash/geospatial/deckgl-3d-relocation`)
 
-3D neighborhood matching, dual-workplace commute and rush-hour impact modeling, 15-minute pedestrian walkability GeoJSON boundaries, Deck.gl `HeatmapLayer` hex-grid datasets, TerraDraw polygon editing, rooftop solar estimation, South African enclave data, and `bigint` minor-unit mortgage and price trend calculators.
+3D neighborhood matching, dual-workplace commute and rush-hour impact modeling, 15-minute pedestrian walkability GeoJSON boundaries, heatmap hex-grid datasets, sovereign offline SVG commute overlays with polygon vertex editing, rooftop solar estimation, South African enclave data, and `bigint` minor-unit mortgage and price trend calculators.
 
 ## Component Inventory
 
@@ -16,11 +16,16 @@
 | `src/utils/walkabilityHeatmap.ts` | Concentric 5/10/15-min rings, hexagonal grid intensity cells, GeoJSON `FeatureCollection`, and Deck.gl `HeatmapLayer` points | Universal |
 | `src/utils/amenities.ts` | Deterministic property amenity derivation and must-have filtering | Universal |
 | `src/utils/baselineProfiles.ts` | Offline climate resiliency & vibe radar baseline calculators | Universal |
-| `src/utils/maps3dLoader.ts` | `Maps3DConfigPort` dynamic loader for Google Maps 3D / Places / Marker libraries | Browser |
+| `src/utils/sovereignMapsLoader.ts` | `SovereignMaps3DConfigPort`: zero-key sovereign maps service config (`SOVEREIGN_MAPS_URL` / `VITE_SOVEREIGN_MAPS_URL`, default `http://127.0.0.1:8182`), OSM ODbL attribution, optional slippy tile templates | Browser |
+| `src/utils/sovereignPalette.ts` | `[INV-TOKENS-ONLY]` CSS custom property palette with system-color fallbacks for the map shells | Browser |
+| `src/utils/sovereignIcons.tsx` | Zero-dependency inline SVG icon set for the map shells | Browser |
+| `src/utils/commuteProjection.ts` | Deterministic Web Mercator fit projection (project/unproject) for the offline commute schematic | Universal |
+| `src/utils/commuteTraffic.ts` | Seeded commuter-corridor traffic density model (`buildTrafficDensityPoints`) | Universal |
+| `src/utils/useCommuteNarration.ts` | Provider-agnostic commute audio briefing lifecycle hook (`RelocationAdvisorPort` or app endpoint) | React Browser |
 | `src/services/curatedSouthAfricaData.ts` | Curated Cape Town, Johannesburg, and Durban residential enclaves (`priceCents: bigint`) | Universal |
 | `src/services/priceTrendService.ts` | 6-month neighborhood median price trend synthesis (`bigint` cents) | Universal |
-| `src/components/SwipeCommuteMapOverlay.tsx` | Deck.gl `GoogleMapsOverlay` + `HeatmapLayer` + TerraDraw interactive boundary overlay | React Browser |
-| `src/components/StreetViewOverlay.tsx` | Interactive Street View panorama facing property entrance bearing | React Browser |
+| `src/components/SwipeCommuteMapOverlay.tsx` | Sovereign offline SVG commute schematic: traffic density corridors, hub focus, 15-min walkability polygon with vertex editing, audio briefing | React Browser |
+| `src/components/StreetViewOverlay.tsx` | Sovereign deterministic ground-level entrance preview facing property entrance bearing (drag/keyboard look-around, zero external imagery) | React Browser |
 | `src/components/Tour3DNavigationOverlay.tsx` | 3D camera compass, glide, tilt, and zoom controls | React Browser |
 | `relocation.test.ts` | Native Node v26 unit test suite covering geo, matching, walkability, solar, mortgage, and SA price trends | Node Test |
 
@@ -46,6 +51,7 @@ console.log(enclave.name, enclave.priceCents);
 ## Constitutional Compliance
 
 - **Typography (`[INV-TYPOGRAPHY]`)**: Zero `U+2014` em-dashes and zero `U+2013` en-dashes.
+- **Map Sovereignty (`[INV-MAP-SOVEREIGN]`)**: Zero Google Maps SDK imports, zero vendor map JS API symbols, zero API keys; deterministic offline SVG rendering with OSM ODbL attribution.
 - **Sovereign AI**: Zero Google GenAI SDK imports or Gemini REST endpoints (`RelocationAdvisorPort`).
 - **Money (`[INV-ZAR-CENTS]`)**: Enforced `bigint` minor units (`zar_cents = "enforced-bigint"`).
 - **License Posture**: `proprietary-commercial`.

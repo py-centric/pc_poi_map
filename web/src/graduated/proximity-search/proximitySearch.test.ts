@@ -28,10 +28,19 @@ import {
   buildFallbackDistanceResult,
   buildBatchFallbackEtas,
   fetchRouteDistance,
+  fetchRouteOverlay,
   formatMinutesLabel,
   formatStepDistance,
 } from './routeDistance.ts';
-import { configureMapsPort, getMapsAttributionId, resetMapsPort } from './mapsLoader.ts';
+import {
+  configureSovereignMapsPort,
+  DEFAULT_SOVEREIGN_MAPS_URL,
+  getSovereignAttribution,
+  OSM_ATTRIBUTION,
+  resetSovereignMapsPort,
+  resolveSovereignMapsUrl,
+} from './sovereignMaps.ts';
+import { buildDeterministicRoutePath } from './sovereignViewport.ts';
 
 function makeSampleStore(overrides: Partial<StoreBranch> = {}): StoreBranch {
   return {
@@ -102,10 +111,13 @@ test('distance.ts: formatting, 12h clock, and directions URLs', () => {
 
   const store = makeSampleStore();
   const dirUrl = getDirectionsUrl(store, { lat: -26.2, lng: 28.04 }, 'transit');
-  assert.ok(dirUrl.includes('travelmode=transit'));
-  assert.ok(dirUrl.includes('destination=-26.1076%2C28.0567'));
+  assert.ok(dirUrl.startsWith('geo:-26.1076,28.0567'));
+  assert.ok(dirUrl.includes('q=-26.1076,28.0567'));
+  assert.ok(dirUrl.includes(encodeURIComponent('Sandton City Flagship')));
+  assert.ok(!dirUrl.includes('google'));
   const navUrl = getNavigationUrl(store);
-  assert.ok(navUrl.includes('dir_action=navigate'));
+  assert.ok(navUrl.startsWith('geo:-26.1076,28.0567'));
+  assert.ok(!navUrl.includes('google'));
 });
 
 test('distance.ts: Web Mercator pixel projection and screen-edge compass ray', () => {
@@ -193,16 +205,19 @@ test('exportCsv.ts: generates RFC 4180 CSV escaping commas and quotes', () => {
   assert.equal(buildStoresCsvContent([]), '');
 });
 
-test('routeDistance.ts & mapsLoader.ts: Haversine fallback and MapsConfigPort work offline', async () => {
-  resetMapsPort();
-  assert.equal(getMapsAttributionId(), undefined);
+test('routeDistance.ts & sovereignMaps.ts: Haversine fallback and SovereignMapsConfigPort work offline', async () => {
+  resetSovereignMapsPort();
+  assert.equal(resolveSovereignMapsUrl(), DEFAULT_SOVEREIGN_MAPS_URL);
+  assert.equal(getSovereignAttribution(), OSM_ATTRIBUTION);
+  assert.ok(OSM_ATTRIBUTION.includes('ODbL'));
 
-  configureMapsPort({
-    getApiKey: () => '',
-    getMapId: () => 'CUSTOM_MAP',
-    getAttributionId: () => 'custom-attr-id',
+  configureSovereignMapsPort({
+    getMapsUrl: () => 'http://127.0.0.1:9999',
+    getAttribution: () => 'custom-attr-id',
   });
-  assert.equal(getMapsAttributionId(), 'custom-attr-id');
+  assert.equal(resolveSovereignMapsUrl(), 'http://127.0.0.1:9999');
+  assert.equal(getSovereignAttribution(), 'custom-attr-id');
+  resetSovereignMapsPort();
 
   const origin = { lat: -26.1076, lng: 28.0567 };
   const dest = { lat: -26.2041, lng: 28.0473 }; // Johannesburg CBD (~10.8 km)
@@ -229,5 +244,28 @@ test('routeDistance.ts & mapsLoader.ts: Haversine fallback and MapsConfigPort wo
   assert.equal(formatMinutesLabel(75), '1 hr 15 min');
   assert.equal(formatStepDistance(450, 'km'), '450 m');
   assert.equal(formatStepDistance(1500, 'km'), '1.5 km');
-  resetMapsPort();
+});
+
+test('sovereignViewport.ts & routeDistance.ts: offline route overlay is deterministic', async () => {
+  const origin = { lat: -26.1076, lng: 28.0567 };
+  const dest = { lat: -26.2041, lng: 28.0473 };
+
+  const pathA = buildDeterministicRoutePath(origin, dest, 'driving');
+  const pathB = buildDeterministicRoutePath(origin, dest, 'driving');
+  assert.deepEqual(pathA, pathB);
+  assert.ok(pathA.length >= 2);
+  assert.deepEqual(pathA[0], origin);
+  assert.deepEqual(pathA[pathA.length - 1], dest);
+
+  const overlayA = await fetchRouteOverlay(origin, dest, 'driving', true);
+  const overlayB = await fetchRouteOverlay(origin, dest, 'driving', true);
+  assert.equal(overlayA.source, 'fallback_direct');
+  assert.deepEqual(overlayA.path, overlayB.path);
+  assert.deepEqual(overlayA.path, pathA);
+  assert.ok(overlayA.viewport !== null);
+  assert.ok(overlayA.distanceKm > 10 && overlayA.distanceKm < 12);
+  assert.ok(overlayA.durationMinutes >= 15);
+
+  const walking = await fetchRouteOverlay(origin, dest, 'walking', true);
+  assert.ok(walking.durationMinutes > overlayA.durationMinutes);
 });

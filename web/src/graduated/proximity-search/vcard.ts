@@ -48,7 +48,7 @@ export function generateStoreVCard(
     store.mallDirectory
       ? `Located in ${store.mallDirectory.mallName} (${store.mallDirectory.storeFloor}, ${store.mallDirectory.storeUnit})`
       : '',
-    `Google Maps: ${resolvedMapsUrl}`,
+    `Geo: ${resolvedMapsUrl}`,
   ].filter(Boolean);
 
   const lines: string[] = [

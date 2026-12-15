@@ -46,7 +46,11 @@ logic = [
   "src/utils/solarPotential.ts",
   "src/utils/walkabilityBoundary.ts",
   "src/utils/walkabilityHeatmap.ts",
-  "src/utils/maps3dLoader.ts",
+  "src/utils/sovereignMapsLoader.ts",
+  "src/utils/sovereignPalette.ts",
+  "src/utils/commuteProjection.ts",
+  "src/utils/commuteTraffic.ts",
+  "src/utils/useCommuteNarration.ts",
 ]
 services = [
   "src/services/curatedSouthAfricaData.ts",
@@ -61,5 +65,5 @@ tests = ["relocation.test.ts"]
 
 [notes]
 most_valuable = "Walkability hex-grid heatmap & 15-min GeoJSON isochrone builder (walkabilityHeatmap.ts, walkabilityBoundary.ts), dual-commute matching engine (matchingEngine.ts), and bigint minor-unit SA mortgage calculator (mortgageCalculator.ts)."
-reuse_potential = "HIGH - directly reusable for South African residential relocation portals, urban walkability scoring, and Deck.gl + TerraDraw spatial overlays."
-salvage_or_skip_rationale = "Extracted core geospatial/financial utils, SA curated metro data, and Deck.gl/TerraDraw 3D UI overlays; stripped Google GenAI SDK server coupling behind RelocationAdvisorPort; retrofitted all money fields to bigint cents and integer basis points."
+reuse_potential = "HIGH - directly reusable for South African residential relocation portals, urban walkability scoring, and sovereign offline SVG spatial overlays."
+salvage_or_skip_rationale = "Extracted core geospatial/financial utils, SA curated metro data, and sovereign zero-Google SVG map overlays; stripped Google GenAI SDK server coupling behind RelocationAdvisorPort and every Google Maps SDK symbol behind the offline sovereign map adapter; retrofitted all money fields to bigint cents and integer basis points."
