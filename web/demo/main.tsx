@@ -97,7 +97,11 @@ function DemoApp() {
           initialViewMode="list"
           tokens={tokens}
         />
-        <PoiDetailPanel poi={selected} tokens={tokens} />
+        <PoiDetailPanel
+          poi={selected}
+          onClose={() => setSelectedId(visible[0]?.id ?? SAMPLE_POIS[0].id)}
+          tokens={tokens}
+        />
       </main>
     </>
   );

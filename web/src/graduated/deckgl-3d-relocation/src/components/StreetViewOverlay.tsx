@@ -154,12 +154,11 @@ export const StreetViewOverlay: React.FC<StreetViewOverlayProps> = ({
         };
 
         if (!panoContainerRef.current) return;
-        panoContainerRef.current.innerHTML = '';
 
         const panoDiv = document.createElement('div');
         panoDiv.style.width = '100%';
         panoDiv.style.height = '100%';
-        panoContainerRef.current.appendChild(panoDiv);
+        panoContainerRef.current.replaceChildren(panoDiv);
 
         const panorama = new StreetViewPanoramaCtor(panoDiv, {
           pano: panoData.location.pano,
@@ -217,7 +216,7 @@ export const StreetViewOverlay: React.FC<StreetViewOverlayProps> = ({
         panoramaRef.current = null;
       }
       if (panoContainerRef.current) {
-        panoContainerRef.current.innerHTML = '';
+        panoContainerRef.current.replaceChildren();
       }
     };
   }, [isOpen, lat, lng, apiKey, propertyAddress]);
